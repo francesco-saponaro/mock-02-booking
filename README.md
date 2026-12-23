@@ -47,11 +47,12 @@ pnpm check   # lint, typecheck, tests
 - `POST /bookings` doesn't look up the slot first. It inserts, and the unique constraint decides: a taken slot gets a 409.
 - An unknown `doctorId` gets a 500 for now.
 - Idempotency keys are global and never expire. Databases saved on disk before the `idempotency_key` column was added won't get it, because there are no migrations.
-- No migrations, auth or CI yet.
+- No migrations or auth yet.
+- CI (`.github/workflows/ci.yml`) runs lint, typecheck and a repo check side by side, then the tests. There is no coverage, secret scan or real Postgres in CI yet.
 - The port is fixed at 3000.
 
 ## Next steps
 
 - Write the booking spec.
-- Add CI and protect `main` (see `AGENTS.md`).
+- Protect `main` with `ci-ok` as the required check.
 - Add migrations (drizzle-kit) once the schema starts to change.
