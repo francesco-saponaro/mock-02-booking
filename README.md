@@ -12,11 +12,24 @@ pnpm check   # lint, typecheck, tests
 
 - Node 24 and pnpm 12 (the version is pinned in `package.json`).
 - There is no booking spec yet. The project name points to a booking API, but nothing booking-specific exists so far.
+  • What data is there already? Is there a database, or do I design it? Nothing exists: I design it. Two tables, doctors and bookings.
+  • What are the opening hours? Monday to Friday, 9:00 to 17:00, clinic time Europe/Paris.
+  • Can a booking start at any minute? No: on the hour or half hour, inside opening hours, in the future.
+  • What should happen when the slot is already taken? 409 Conflict with a clear error.
+  • What if the client retries after a timeout? An Idempotency-Key header: the same key returns the same booking.
+  • Cancellations, logins, emails? Out of scope today.
 
 ## Plan
 
 1. Start with a skeleton: `GET /health`, a database module and one test for each.
 2. Add booking features one pull request at a time, tests first.
+
+• What data is there, and what do I store? Two tables: doctors (id, name) and bookings (id, doctor_id, starts_at, patient). Free slots aren’t stored: they’re opening hours minus bookings.
+• What comes in, and what do I check? A booking (doctor, time, patient), checked with zod.
+• What gets rejected, and how is it reported? Bad input gets a 400; a slot that’s already taken gets a 409.
+• Where do the rules live? freeSlots(date, booked, now), a pure function. The database refuses double bookings (unique doctor + time).
+• What goes out? GET a doctor’s free slots for a day, and POST /bookings.
+• What am I not building today? Cancellations, login.
 
 ## Decisions
 
