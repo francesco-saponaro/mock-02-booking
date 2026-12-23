@@ -10,6 +10,15 @@ const bookingRequest = z.object({
   patient: z.string().trim().min(1).max(200),
 });
 
+const idempotencyKey = z.string().min(1).max(255);
+
+const bookingColumns = {
+  id: bookings.id,
+  doctorId: bookings.doctorId,
+  startsAt: bookings.startsAt,
+  patient: bookings.patient,
+};
+
 const slotsRequest = z.object({
   id: z.coerce.number().int().positive(),
   date: z.iso.date(),
@@ -66,15 +75,41 @@ export function createApp({ db, now }: { db: Db; now: () => Date }) {
       return c.json({ error: "Pick a future half hour, Monday to Friday, 9:00 to 17:00 Paris time." }, 400);
     }
 
+    const key = c.req.header("Idempotency-Key");
+    if (key !== undefined && !idempotencyKey.safeParse(key).success) {
+      return c.json({ error: "Send an Idempotency-Key of 1 to 255 characters." }, 400);
+    }
+    const request = { doctorId: parsed.data.doctorId, startsAt, patient: parsed.data.patient };
+
+    // A retry: answer with the booking this key already made, as long as it asks for the same booking.
+    const replay = async (existingKey: string) => {
+      const [existing] = await db.select(bookingColumns).from(bookings).where(eq(bookings.idempotencyKey, existingKey));
+      if (!existing) return undefined;
+      const same =
+        existing.doctorId === request.doctorId &&
+        existing.startsAt.getTime() === request.startsAt.getTime() &&
+        existing.patient === request.patient;
+      return same
+        ? c.json(existing, 201)
+        : c.json({ error: "This Idempotency-Key was already used for a different booking." }, 422);
+    };
+
+    if (key !== undefined) {
+      const replayed = await replay(key);
+      if (replayed) return replayed;
+    }
+
     try {
       const [booking] = await db
         .insert(bookings)
-        .values({ doctorId: parsed.data.doctorId, startsAt, patient: parsed.data.patient })
-        .returning();
+        .values({ ...request, idempotencyKey: key })
+        .returning(bookingColumns);
       return c.json(booking, 201);
     } catch (error) {
-      if (isUniqueViolation(error)) return c.json({ error: "This slot is already booked." }, 409);
-      throw error;
+      if (!isUniqueViolation(error)) throw error;
+      // Two requests with the same key can both get past the lookup above: the one that lost the insert replays.
+      const replayed = key === undefined ? undefined : await replay(key);
+      return replayed ?? c.json({ error: "This slot is already booked." }, 409);
     }
   });
 

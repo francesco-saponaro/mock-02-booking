@@ -43,8 +43,10 @@ pnpm check   # lint, typecheck, tests
 ## Limits
 
 - Endpoints: `GET /health`, `POST /bookings` and `GET /doctors/:id/slots?date=YYYY-MM-DD`. The `assets` table is an example.
+- `POST /bookings` takes an optional `Idempotency-Key` header (1 to 255 characters), stored in a unique column. A retry with the same key and the same booking gets the first booking back with 201. The same key with a different booking gets a 422.
 - `POST /bookings` doesn't look up the slot first. It inserts, and the unique constraint decides: a taken slot gets a 409.
-- An unknown `doctorId` gets a 500 for now. The Idempotency-Key header isn't supported yet.
+- An unknown `doctorId` gets a 500 for now.
+- Idempotency keys are global and never expire. Databases saved on disk before the `idempotency_key` column was added won't get it, because there are no migrations.
 - No migrations, auth or CI yet.
 - The port is fixed at 3000.
 

@@ -24,6 +24,8 @@ export const bookings = pgTable(
       .references(() => doctors.id),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     patient: text("patient").notNull(),
+    // Set when the client sends an Idempotency-Key: a retry with the same key finds this booking.
+    idempotencyKey: text("idempotency_key").unique("bookings_idempotency_key"),
   },
   // The database, not the app, refuses a double booking: two requests racing for one slot can't both win.
   (table) => [unique("bookings_doctor_starts_at").on(table.doctorId, table.startsAt)],
@@ -54,6 +56,7 @@ export async function createDb(dataDir?: string) {
       doctor_id integer not null references doctors (id),
       starts_at timestamptz not null,
       patient text not null,
+      idempotency_key text constraint bookings_idempotency_key unique,
       constraint bookings_doctor_starts_at unique (doctor_id, starts_at)
     )
   `);
