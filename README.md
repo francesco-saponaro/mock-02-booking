@@ -35,13 +35,14 @@ pnpm check   # lint, typecheck, tests
 
 - Hono for the HTTP layer. Tests call `app.request` directly, so they don't start a server.
 - PGlite runs Postgres in memory by default, so tests need no database server. Pass a folder to `createDb(dataDir)` to keep the data on disk.
-- `createDb` creates the `assets` table with plain SQL. There are no migrations yet.
+- `createDb` creates the tables with plain SQL and seeds two doctors when the doctors table is empty. There are no migrations yet.
+- A unique constraint on `bookings (doctor_id, starts_at)` stops double bookings. Saving a slot twice fails with Postgres error 23505, which the API will turn into a 409.
 - TypeScript 6, because typescript-eslint doesn't support 7 yet.
 - Files named `*.integration.test.ts` only run when `DATABASE_URL` is set.
 
 ## Limits
 
-- The only endpoint is `/health`. The `assets` table is an example and is not exposed over HTTP.
+- The only endpoint is `/health`. The `doctors` and `bookings` tables exist but aren't exposed over HTTP yet. The `assets` table is an example.
 - No migrations, auth, input schemas or CI yet.
 - The port is fixed at 3000.
 
