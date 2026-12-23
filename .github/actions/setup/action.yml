@@ -1,0 +1,23 @@
+name: Setup
+description: pnpm from packageManager, Node 24 with the pnpm cache, and an install that matches the lockfile exactly.
+
+inputs:
+  working-directory:
+    description: Folder with the package.json and pnpm-lock.yaml to install, relative to the repo root.
+    required: false
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+      with:
+        package_json_file: ${{ inputs.working-directory }}/package.json
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
