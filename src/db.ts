@@ -29,6 +29,8 @@ export const bookings = pgTable(
   (table) => [unique("bookings_doctor_starts_at").on(table.doctorId, table.startsAt)],
 );
 
+export type Db = Awaited<ReturnType<typeof createDb>>;
+
 // In memory unless a data directory is given.
 export async function createDb(dataDir?: string) {
   const db = drizzle(new PGlite(dataDir));

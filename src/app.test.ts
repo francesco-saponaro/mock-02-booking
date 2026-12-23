@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { app } from "./app.js";
+import { createApp } from "./app.js";
+import { createDb } from "./db.js";
 
 describe("GET /health", () => {
   it("returns ok", async () => {
+    const app = createApp({ db: await createDb(), now: () => new Date() });
+
     const res = await app.request("/health");
 
     expect(res.status).toBe(200);

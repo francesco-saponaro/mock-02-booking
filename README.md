@@ -42,8 +42,10 @@ pnpm check   # lint, typecheck, tests
 
 ## Limits
 
-- The only endpoint is `/health`. The `doctors` and `bookings` tables exist but aren't exposed over HTTP yet. The `assets` table is an example.
-- No migrations, auth, input schemas or CI yet.
+- Endpoints: `GET /health` and `POST /bookings`. There is no endpoint for free slots yet. The `assets` table is an example.
+- `POST /bookings` doesn't look up the slot first. It inserts, and the unique constraint decides: a taken slot gets a 409.
+- An unknown `doctorId` gets a 500 for now. The Idempotency-Key header isn't supported yet.
+- No migrations, auth or CI yet.
 - The port is fixed at 3000.
 
 ## Next steps
