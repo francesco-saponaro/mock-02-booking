@@ -42,7 +42,7 @@ pnpm check   # lint, typecheck, tests
 
 ## Limits
 
-- Endpoints: `GET /health` and `POST /bookings`. There is no endpoint for free slots yet. The `assets` table is an example.
+- Endpoints: `GET /health`, `POST /bookings` and `GET /doctors/:id/slots?date=YYYY-MM-DD`. The `assets` table is an example.
 - `POST /bookings` doesn't look up the slot first. It inserts, and the unique constraint decides: a taken slot gets a 409.
 - An unknown `doctorId` gets a 500 for now. The Idempotency-Key header isn't supported yet.
 - No migrations, auth or CI yet.
