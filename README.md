@@ -40,6 +40,11 @@ pnpm check   # lint, typecheck, tests
 - TypeScript 6, because typescript-eslint doesn't support 7 yet.
 - Files named `*.integration.test.ts` only run when `DATABASE_URL` is set.
 
+- `src/assistant` turns a patient's message ("Dr Bernard, Tuesday 5 January at 14:30 please") into a suggested slot. The code lists each doctor's real free slots with `freeSlots`, the model picks one, and its answer is parsed with zod. The code keeps it only when it names a slot that was offered for that doctor; anything else is `unknown`. When no doctor has a free slot, the model isn't asked. Nothing is booked here: `POST /bookings` does that.
+- The model name is pinned in `src/assistant/models.ts` (`claude-opus-5-5`). The config refuses a `-latest` alias.
+- Each model call has a 10 s timeout. Timeouts and rate limits are retried 3 times (waits of 1 s, 2 s, 4 s), then the answer is `unknown`. Other errors are thrown straight away.
+- `evals/booking-requests.json` holds 20 patient messages for the week of 4 January 2027, with the seeded doctors and five bookings: 12 that should be booked and 8 that should be turned down. `pnpm eval` scores a model against it, and the bar is 90%.
+
 ## Limits
 
 - Endpoints: `GET /health`, `POST /bookings` and `GET /doctors/:id/slots?date=YYYY-MM-DD`. The `assets` table is an example.
@@ -48,6 +53,7 @@ pnpm check   # lint, typecheck, tests
 - An unknown `doctorId` gets a 500 for now.
 - Idempotency keys are global and never expire. Databases saved on disk before the `idempotency_key` column was added won't get it, because there are no migrations.
 - No migrations or auth yet.
+- No real model client yet: the assistant takes a `Model` function, and only fakes exist. `pnpm eval` scores fake models until a real client is added. The assistant has no HTTP endpoint.
 - CI (`.github/workflows/ci.yml`) runs lint, typecheck and a repo check side by side, then the tests. There is no coverage, secret scan or real Postgres in CI yet.
 - The port is fixed at 3000.
 
